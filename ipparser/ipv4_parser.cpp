@@ -29,7 +29,7 @@ std::expected<IPPacket, IPError> parse_ipv4(std::span<std::uint8_t> buf, bool vc
 
 	if (pkt.version != 4)
 		return std::unexpected(IPError::InvalidIPVersion);
-	if (pkt.ihl < 5) return std::unexpected(IPError::InvalidHeaderLength);
+	if (pkt.ihl < 5) return std::unexpected(IPError::InvalidHeader);
 	const size_t ip_header_length = static_cast<uint8_t>(pkt.ihl * 4);
 	if (buf.size() < ip_header_length)
 		return std::unexpected(IPError::InvalidBufferLength);
