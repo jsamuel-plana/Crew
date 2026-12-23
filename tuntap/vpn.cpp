@@ -1,6 +1,8 @@
 #include "vpn.hpp"
 
-std::error_code last_errno() noexcept;
+std::error_code last_errno() noexcept {
+	return std::unexpected(errno,std::system_category());
+}
 
 TDevice::TDevice(int fd, std::string& name):
 	Tfd(fd), TName(name) {}
