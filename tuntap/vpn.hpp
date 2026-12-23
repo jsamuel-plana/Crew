@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
 
 enum class Device_mode { TUN, TAP };
 
