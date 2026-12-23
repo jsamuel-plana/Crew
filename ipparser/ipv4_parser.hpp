@@ -2,6 +2,7 @@
 #include <span>
 #include <expected>
 #include <system_category>
+#include <string_view>
 
 struct IPPacket {
 
@@ -40,3 +41,16 @@ enum class IPError {
 	InvalidHeader,
 	BufferTooShort,
 };
+
+constexpr std::string_view to_string(IPError error) noexcept {
+	switch(error){
+		case IPError::InvalidBufferLength : return "invalid buffer length";
+		case IPError::InvalidChecksum : return "invalid checksum";
+		case IPError::BadIPTotalLength : return "bad ip total length";
+		case IPError::InvalidIPVersion : return "invalid ip version";
+		case IPError::InvalidHeader : return "invalid header";
+		case IPError::BufferTooShort : return "buffer too short";
+	}
+
+	return "unknown error";
+}
