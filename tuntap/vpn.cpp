@@ -64,6 +64,42 @@ std::expected<std::size_t, std::error_code> TDevice::write(std::span<std::uint8_
 	return static_cast<size_t>(write_N);
 }
 
+std::expected<void, std::error_code> setup(bool up){
+	int sock = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+	if (sock <= 0) return std::unexpected(last_errno());
+	struct ifreq ifr;
+	strncpy(ifr.ifr_name, TName.c_str(), IFNAMSIZ - 1);
+	if (::ioctl(sock, SIOCGIFFLAGS, &ifr) < 0) {
+		auto err = last_errno();
+		::close(sock);
+		return std::unexpected(err);
+	}
+	if (up) ifr.ifr_flags = IFF_UP | IFF_RUNNNING;
+	if (::ioctl(sock, SIOSGIFFLAGS, &ifr) < 0 ){
+		auto err = last_errno();
+		::close(sock);
+		return std::unexpected(err);
+	}
+	::close(sock);
+	return {};
+}
 
-
-
+std::expected<void, std::error_code> setmtu(int mtu){
+	int sock = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+	if (sock <= 0) return std::unexpected(last_errno());
+	struct ifreq ifr;
+	strncpy(ifr.ifr_name, TName.c_str(), IFNAMSIZ - 1);
+	if (::ioctl(sock, SIOCGIFFLAGS, &ifr) < 0){
+		auto err = last_errno();
+		::close(sock);
+		return std::unexpected(err);
+	}
+	ifr.ifr_mtu = mtu;
+	if (::ioctl(sock, SIOSGIFFLAGS, &ifr) < 0){
+		auto err = last_errno();
+		::close(sock);
+		return std::unexpected(err);
+	}
+	::close(sock);
+	return {};
+}
