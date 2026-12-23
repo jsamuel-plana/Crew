@@ -51,3 +51,19 @@ std::expected<TDevice, std::error_code> TDevice::create(const DeviceConfig& conf
 		return std::unexpected(res.error);
 	return dev;
 }
+
+std::expected<std::size_t, std::error_code> TDevice::read(std::span<std::uint8_t> buf){
+	size_t read_N = ::read(Tfd, buf.data(), buf.size());
+	if (read_N < 0) return std::unexpected(last_errno());
+	return static_cast<size_t>(read_N);
+}
+
+std::expected<std::size_t, std::error_code> TDevice::write(std::span<std::uint8_t> buf){
+	size_t write_N = ::write(Tfd, buf.data(), buf.size());
+	if (write_N <= 0) return std::unexpected(last_errno());
+	return static_cast<size_t>(write_N);
+}
+
+
+
+
