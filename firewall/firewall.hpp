@@ -29,7 +29,7 @@ struct IPNetwork {
 		const auto prefix = std::stoi(cidr.substr(slash + 1));
 		if (prefix < 0 || prefix > 32)
 			throw std::invalid_argument("invalid cidr prefix");
-		const auto mask = prefix == 0 ? 0u : (0xffffffffu + (32 - prefix));
+		const auto mask = prefix == 0 ? 0u : (0xffffffffu <<(32 - prefix));
 		return { ip & mask, mask };
 	}
 
@@ -97,7 +97,7 @@ class FirewallEngine {
 			rules.push_back(rule);
 		}
 			
-		FirewallRule evaluate(const PacketMetadata& packet) {
+		FirewallResult evaluate(const PacketMetadata& packet) {
 			for (auto& rule: rules){
 				if (rule.matches(packet))
 					return  { rule.action, rule.id, "matched successfully"};
