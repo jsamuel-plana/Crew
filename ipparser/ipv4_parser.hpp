@@ -1,8 +1,17 @@
 #include <cstdint>
 #include <span>
 #include <expected>
-#include <system_category>
+#include <system_error>
 #include <string_view>
+
+enum class IPError {
+	InvalidBufferLength,
+	InvalidChecksum,
+	BadIPTotalLength,
+	InvalidIPVersion,
+	InvalidHeader,
+	BufferTooShort,
+};
 
 struct IPPacket {
 
@@ -27,20 +36,8 @@ struct IPPacket {
 	std::span<std::uint8_t> payload;
 };
 
-bool verify_header_checksum_2(std::span<std::uin8_t> header);
-std::expected<IPHeader, std::error_code> parse_ipv4(std::span<std::uint8_t> buf, bool vchksum = true);
-inline std::error_code last_errno() noexcept {
-	return std::unexpected(errno, system_category());
-}
-
-enum class IPError {
-	InvalidBufferLength,
-	InvalidChecksum,
-	BadIPTotalLength,
-	InvalidIPVersion,
-	InvalidHeader,
-	BufferTooShort,
-};
+bool verify_header_checksum(std::span<std::uint8_t> header);
+std::expected<IPPacket, IPError> parse_ipv4(std::span<std::uint8_t> buf, bool vchksum = true);
 
 constexpr std::string_view to_string(IPError error) noexcept {
 	switch(error){
