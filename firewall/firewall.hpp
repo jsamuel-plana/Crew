@@ -1,6 +1,11 @@
 #include <cstdint>
 #include <string>
 #include <optional>
+#include <vector>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <stdexcept>
 
 enum class Action { Allow, Drop };
 enum class Protocol { TCP, UDP, ICMP, Other };
@@ -24,7 +29,7 @@ struct IPNetwork {
 		const auto prefix = std::stoi(cidr.substr(slash + 1));
 		if (prefix < 0 || prefix > 32)
 			throw std::invalid_argument("invalid cidr prefix");
-		const mask = prefix == 0 ? 0u : (0xffffffffu + (32 - prefix));
+		const auto mask = prefix == 0 ? 0u : (0xffffffffu + (32 - prefix));
 		return { ip & mask, mask };
 	}
 
@@ -62,12 +67,12 @@ struct FirewallRule {
 		if (!enabled) return false;
 		if (src_network && !src_network->contains(packet.src_ip))
 			return false;
-		if (dst_network && !dst_netwok->contains(packet.dst_ip))
+		if (dst_network && !dst_network->contains(packet.dst_ip))
 			return false;
-		if (protocol && *protocol != *packet.protocol)
+		if (protocol && *protocol != packet.protocol)
 			return false;
 		if (dst_port){
-			if (!packet.dst_port && *dst_port != *packet.dst_port)
+			if (!packet.dst_port || *dst_port != *packet.dst_port)
 				return false;
 		}
 		return true;
@@ -78,13 +83,13 @@ struct FirewallRule {
 struct FirewallResult {
 	Action action;
 	int matched_rule_id;
-	std;:string reason;
+	std::string reason;
 };
 
 
 class FirewallEngine {
 	public:
-		explicit FirewallEngine(Action action = Action::drop) {
+		explicit FirewallEngine(Action action = Action::Drop) {
 			default_action =  action;
 		}
 
@@ -93,9 +98,9 @@ class FirewallEngine {
 		}
 			
 		FirewallRule evaluate(const PacketMetadata& packet) {
-			for (const auto& rule: rules){
+			for (auto& rule: rules){
 				if (rule.matches(packet))
-					return  { rule.action, rule.id, "matched successfully"}
+					return  { rule.action, rule.id, "matched successfully"};
 			}
 
 			return { default_action, -1, "no matching, default policy applied" };
