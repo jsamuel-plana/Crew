@@ -5,7 +5,7 @@
 enum class Action { Allow, Drop };
 enum class Protocol { TCP, UDP, ICMP, Other };
 
-inline std::uint32_t ipaddr_bits(const std::string& address) {
+inline std::uint32_t ipaddr_to_32_bits(const std::string& address) {
 	in_addr addr;
 	if (inet_pton(AF_INET, address.c_str(), &addr) != 1)
 		throw std::invalid_argument("bad ip address");
@@ -20,7 +20,7 @@ struct IPNetwork {
 		const auto slash = cidr.find('/');
 		if (slash == std::string::npos)
 			throw std::invalid_argument("missing cidr prefix");
-		const auto ip = ipaddr_bits(cidr.substr(0, slash));
+		const auto ip = ipaddr_to_32_bits(cidr.substr(0, slash));
 		const auto prefix = std::stoi(cidr.substr(slash + 1));
 		if (prefix < 0 || prefix > 32)
 			throw std::invalid_argument("invalid cidr prefix");
@@ -46,7 +46,7 @@ struct PacketMetadata {
 };
 
 
-struct FirewallRules {
+struct FirewallRule {
 	int id;
 	Action action{Action::Drop};
 
@@ -60,16 +60,48 @@ struct FirewallRules {
 
 	bool matches(const PacketMetadata& packet) {
 		if (!enabled) return false;
+		if (src_network && !src_network->contains(packet.src_ip))
+			return false;
+		if (dst_network && !dst_netwok->contains(packet.dst_ip))
+			return false;
+		if (protocol && *protocol != *packet.protocol)
+			return false;
+		if (dst_port){
+			if (!packet.dst_port && *dst_port != *packet.dst_port)
+				return false;
+		}
 		return true;
 	}
+};
 
 
+struct FirewallResult {
+	Action action;
+	int matched_rule_id;
+	std;:string reason;
+};
 
 
+class FirewallEngine {
+	public:
+		explicit FirewallEngine(Action action = Action::drop) {
+			default_action =  action;
+		}
 
+		void add_rule(FirewallRule rule){
+			rules.push_back(rule);
+		}
+			
+		FirewallRule evaluate(const PacketMetadata& packet) {
+			for (const auto& rule: rules){
+				if (rule.matches(packet))
+					return  { rule.action, rule.id, "matched successfully"}
+			}
 
+			return { default_action, -1, "no matching, default policy applied" };
+		}
 
-
-
-
-
+	private:
+		Action default_action;
+		std::vector<FirewallRule> rules;
+};
