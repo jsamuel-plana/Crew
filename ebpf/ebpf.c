@@ -20,7 +20,7 @@ int packet_filter(struct xdp_md *ctx){
 		return XDP_PASS;
 
 	struct iphdr* ip = (void *)(eth + 1);
-	if ((void *)((void *)ip + 1) > data_end)
+	if ((void *)(ip + 1) > data_end)
 		return XDP_PASS;
 
 	if (ip->version != 4 || ip->ihl < 5) 
@@ -33,14 +33,14 @@ int packet_filter(struct xdp_md *ctx){
 	if (ip->protocol != IPPROTO_TCP)
 		return XDP_PASS;
 
-	if (bpf_ntohs(ip->frag_off) & IP_OFFSET)
+	if (bpf_ntohs(ip->frag_off) & 0x1FFF)
 		return XDP_PASS;
 
 	struct tcphdr* tcp = (void *) ip + ip_header_length;
 	if ((void *)(tcp + 1) > data_end)
 		return XDP_PASS;
 
-	__be16 dest_port = bpf_ntohs(tcp->dest);
+	__u16 dest_port = bpf_ntohs(tcp->dest);
 	if (dest_port == 9999)
 		return XDP_DROP;
 	
