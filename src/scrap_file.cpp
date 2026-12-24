@@ -20,7 +20,7 @@ std::atomic<int> k_running{true};
 /* kill the current running operation
  * when a corresponding is sent either due
  * to a SWI or the users input on the process
- * /
+ */
 void on_signal(int){
 	k_running = false;
 }
@@ -33,10 +33,10 @@ void on_signal(int){
  */
 Protocol to_protocol(std::uint8_t protocol) {
 	switch(protocol){
-		case 1:		return Protocol::ICMP;
-		case 6: 	return Protocol::TCP;
-		case 17:	return Protocol::UDP;
-		default:	return Protocol::Other
+		case 1:	return Protocol::ICMP;
+		case 6: return Protocol::TCP;
+		case 17:return Protocol::UDP;
+		default:return Protocol::Other
 	}
 }
 
@@ -65,4 +65,32 @@ PacketMetadata to_meta(const IPPacket& pkt) {
 int main(int argc, char* argv[]){
 	std::signal(SIGINT, on_signal);
 	std::signal(SIGTERM, on_signal);
+
+	/* let's follow the analogy of the entire operation
+	 * and how the flow is supposed to be as per theory
+	 * 
+	 * (i)   packets arrive the NIC
+	 * (ii)  we parse the packet data (ipv4)
+	 * (iii) run firewall evaluation rule aganist it
+	 * (iv)  file safe ? we capture necessary data
+	 */
+
+	DeviceConfig config; 
+	config.name = "tun0";
+	config.mode = Device_mode::TUN;
+	config.max_trans_unit = 1500;
+	config.non_blocking = true;
+
+	auto create_device = TDevice::create(config);
+	if (!create_device){	
+		std::cerr << create_device.error() << std::endl;
+		return (-1);
+	}
+
+	TDevice device = std::move(*created);
+	if (auto setup = device.setup(true); !setup){
+		std::cerr << "failed to spin up tun0 device" << std::endl;
+		return (-1);
+	}
+
 }
