@@ -28,7 +28,7 @@ std::expected<TDevice, std::error_code> TDevice::create(const DeviceConfig& conf
 	int fd = ::open("/dev/net/tun", flags);
 	if (fd <= 0) return std::unexpected(last_errno());
 
-	struct ifreq ifr;
+	struct ifreq ifr = {0};
 	ifr.ifr_flags = (config.mode == Device_mode::TUN ? IFF_TUN : IFF_TAP);
 
 	if (config.multi_queue)
@@ -69,7 +69,7 @@ std::expected<std::size_t, std::error_code> TDevice::write(std::span<std::uint8_
 std::expected<void, std::error_code> setup(bool up){
 	int sock = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 	if (sock <= 0) return std::unexpected(last_errno());
-	struct ifreq ifr;
+	struct ifreq ifr = {0};
 	strncpy(ifr.ifr_name, TName.c_str(), IFNAMSIZ - 1);
 	if (::ioctl(sock, SIOCGIFFLAGS, &ifr) < 0) {
 		auto err = last_errno();
@@ -77,7 +77,7 @@ std::expected<void, std::error_code> setup(bool up){
 		return std::unexpected(err);
 	}
 	if (up) ifr.ifr_flags = IFF_UP | IFF_RUNNNING;
-	if (::ioctl(sock, SIOSGIFFLAGS, &ifr) < 0 ){
+	if (::ioctl(sock, SIOCSIFFLAGS, &ifr) < 0 ){
 		auto err = last_errno();
 		::close(sock);
 		return std::unexpected(err);
@@ -89,7 +89,7 @@ std::expected<void, std::error_code> setup(bool up){
 std::expected<void, std::error_code> setmtu(int mtu){
 	int sock = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 	if (sock <= 0) return std::unexpected(last_errno());
-	struct ifreq ifr;
+	struct ifreq ifr = {0};
 	strncpy(ifr.ifr_name, TName.c_str(), IFNAMSIZ - 1);
 	if (::ioctl(sock, SIOCGIFFLAGS, &ifr) < 0){
 		auto err = last_errno();
@@ -97,7 +97,7 @@ std::expected<void, std::error_code> setmtu(int mtu){
 		return std::unexpected(err);
 	}
 	ifr.ifr_mtu = mtu;
-	if (::ioctl(sock, SIOSGIFFLAGS, &ifr) < 0){
+	if (::ioctl(sock, SIOCSIFFLAGS, &ifr) < 0){
 		auto err = last_errno();
 		::close(sock);
 		return std::unexpected(err);
