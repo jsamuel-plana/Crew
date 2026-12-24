@@ -39,18 +39,18 @@ class TDevice {
 		TDevice& operator=(TDevice&& other) noexcept;
 		~TDevice() noexcept;
 
-		static std::expected<TDevice, std::error_code> create(const DeviceConfig& config);
-		static std::expected<std::size_t, std::error_code> read(std::span<std::uint8_t> buf);
-		static std::expected<std::size_t, std::error_code> write(std::span<std::uint8_t> buf);
+		std::expected<TDevice, std::error_code> create(const DeviceConfig& config);
+		std::expected<std::size_t, std::error_code> read(std::span<std::uint8_t> buf);
+		std::expected<std::size_t, std::error_code> write(std::span<std::uint8_t> buf);
 
-		static std::expected<void, std::error_code> setup(bool up);
-		static std::expected<void, std::error_code> setmtu(int mtu);
+		std::expected<void, std::error_code> setup(bool up);
+		std::expected<void, std::error_code> setmtu(int mtu);
 
 		[[nodiscard]] int native_handle() const noexcept { return Tfd; }
-		[[nodiscard]] const std::string_view& device_name() const noexcept { return TName; }
+		[[nodiscard]] const std::string& device_name() const noexcept { return TName; }
 
 	private:
 		TDevice(int fd, std::string name);
 		int Tfd = -1;
-		std::string_view TName;
+		std::string TName;
 };

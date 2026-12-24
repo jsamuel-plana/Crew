@@ -45,7 +45,7 @@ std::expected<TDevice, std::error_code> TDevice::create(const DeviceConfig& conf
 		std::memcpy(ifr.ifr_name, config.name.data(), config.name.size());
 	}
 
-	if (::ioctl(fd, TUNSETIFF, &ifr) == 0){
+	if (::ioctl(fd, TUNSETIFF, &ifr) < 0){
 		::close(fd);
 		return std::unexpected(last_errno());
 	}
@@ -78,7 +78,7 @@ std::expected<void, std::error_code> TDevice::setup(bool up){
 		::close(sock);
 		return std::unexpected(err);
 	}
-	if (up) ifr.ifr_flags = IFF_UP | IFF_RUNNING;
+	if (up) ifr.ifr_flags |= IFF_UP ;
 	if (::ioctl(sock, SIOCSIFFLAGS, &ifr) < 0 ){
 		auto err = last_errno();
 		::close(sock);
