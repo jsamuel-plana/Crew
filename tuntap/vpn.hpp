@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
 
 enum class Device_mode { TUN, TAP };
 
@@ -26,8 +28,8 @@ class TDevice {
 		TDevice& operator=(TDevice&& other) noexcept;
 
 		std::expected<TDevice, std::error_code> create(const DeviceConfig& config);
-		std::expected<std::size_t, std::error_code> read(std::span<std::uint8_t buf);
-		std::expected<std::size_t, std::error_code> write(std::span<std::uint8_t buf);
+		std::expected<std::size_t, std::error_code> read(std::span<std::uint8_t> buf);
+		std::expected<std::size_t, std::error_code> write(std::span<std::uint8_t> buf);
 
 		std::expected<void, std::error_code> setup(bool up);
 		std::expected<void, std::error_code> setmtu(int mtu);
