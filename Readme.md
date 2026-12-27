@@ -1,11 +1,119 @@
-# Hydrogen
+# Crew
 > An Experimental Performance Evaluation of Kernel-Space and User-Space Packet Filtering Architectures: A Comparative Study of Netfilter, eBPF/XDP and TUN-Based Deep Packet Inspection.
 
-The hydrogen research is an experimental research that has to do with experimental performance evaluation of kernel level based filtering as aganist tun-tap user space based filtering of packet data under concurrent network traffic. The aim of this paper is to provide actual benchmarks and metrics showing the performance gaps and differences in performances when it comes to packet data filtering and which should be used based on certain conditions.
+Crew is an experimental research project comparing the performance of kernel-level packet filtering against TUN/TAP-based user-space filtering under concurrent network traffic. The aim is to provide real benchmarks and metrics showing the performance gaps between the approaches, and which one should be used under which conditions.
 
 ## Research contributions
-- [ ] A conventional kernel firewall baseline
-- [ ] A high-performance eBPF/XDP filtering implementation
-- [ ] A custom multithreaded C++ user space DPI implementation
+- [ ] **A conventional kernel firewall baseline (Netfilter)**
+- [ ] **A high-performance eBPF/XDP filtering implementation**
+  - [x] [XDP program](ebpf/ebpf.c) with a fixed TCP port rule
+  - [ ] ICMP drop at the XDP layer
+  - [ ] [LPM trie source-address blocklist](ebpf/cracks/)
+- [ ] **A custom multithreaded C++ user-space DPI implementation**
+  - [x] [TUN/TAP device wrapper](tuntap/)
+  - [x] [IPv4 parser](ipparser/) with checksum verification
+  - [x] [Rule-based firewall engine](firewall/firewall.hpp) (addresses, protocol, destination port)
+  - [x] [Single-threaded driver](src/main.cpp) connecting the three
+  - [ ] Multithreading
+  - [ ] Payload inspection (DPI)
+- [ ] **Benchmarks and comparison**
 
-...
+## Repository layout
+
+| Component | Purpose |
+| --- | --- |
+| [User-space driver](src/main.cpp) | Reads from `tun0`, parses, evaluates rules, logs verdicts |
+| [Driver notes](src/scrap_file.cpp) | Rough notes and an unfinished version of the driver; not part of the build |
+| [TUN/TAP device](tuntap/) | `TDevice`, an RAII wrapper around the Linux TUN/TAP device |
+| [IPv4 parser](ipparser/) | IPv4 header parser |
+| [Firewall engine](firewall/firewall.hpp) | Header-only rule engine |
+| [XDP filter](ebpf/ebpf.c) | Standalone XDP filter |
+| [XDP blocklist](ebpf/cracks/) | Draft XDP blocklist using an LPM trie map |
+| [Build file](CMakeLists.txt) | Builds the user-space `research` executable only |
+
+## User-space filter
+
+```
+tun0 -> TDevice::read -> parse_ipv4 -> FirewallEngine::evaluate -> log verdict
+```
+
+- **TUN/TAP device:** `TDevice` creates the interface, sets its MTU and brings it up. It supports TUN and TAP modes, non-blocking I/O and a multi-queue flag. The driver uses a single non-blocking TUN queue with an MTU of 1500.
+- **IPv4 parser:** `parse_ipv4` validates the version, header length, total length and header checksum, and returns `std::expected<IPPacket, IPError>`. Options and payload are views into the read buffer, so they are not copied.
+- **Firewall engine:** rules can match on source network, destination network (both CIDR), protocol and destination port. Rules are checked in insertion order and the first match wins. If nothing matches, the default action applies.
+
+The driver allows everything by default, with one hard-coded rule that drops TCP packets to destination port `9999`. On `SIGINT` or `SIGTERM` it prints the allowed, dropped and invalid packet totals.
+
+## eBPF/XDP filters
+
+The [XDP filter](ebpf/ebpf.c) bounds-checks the Ethernet, IPv4 and TCP headers and returns `XDP_DROP` for TCP packets to destination port `9999`, the same rule the user-space driver uses. Everything else passes, including non-IPv4 traffic and non-first fragments.
+
+The [XDP blocklist](ebpf/cracks/) is a draft of a source-address blocklist:
+
+- [Shared types](ebpf/cracks/cracks.h): the LPM trie key and the blocked value type
+- [Kernel program](ebpf/cracks/cracks.bpf.c): the `blocklist` map (up to 2048 entries) and an XDP program that looks up each packet's source address in it
+- [User-space helpers](ebpf/cracks/cracks.c) for parsing CIDR blocks into trie keys and opening the pinned map
+
+It does not compile yet. It also has no program loader, and no functions to add or remove blocklist entries yet.
+
+## Building and running
+
+Crew requires Linux, because it depends on `/dev/net/tun` and the Linux kernel headers.
+
+### User-space filter
+
+Requires CMake 3.20+ and a compiler and standard library with C++23 support, including `std::expected` and `std::byteswap`.
+
+```bash
+cmake -S . -B build
+cmake --build build
+```
+
+Creating the interface requires root or `CAP_NET_ADMIN`:
+
+```bash
+sudo ./build/research
+```
+
+The driver does not assign an address, so in another terminal give `tun0` one and send traffic into its subnet:
+
+```bash
+sudo ip addr add 10.0.0.1/24 dev tun0
+```
+
+```bash
+ping 10.0.0.2      # logged as allow
+```
+
+```bash
+nc 10.0.0.2 9999   # logged as drop
+```
+
+Neither command gets a reply, because nothing answers behind `tun0`. Addresses in the log are printed as 32-bit integers.
+
+### XDP filter
+
+Requires clang with the BPF target, the libbpf headers and iproute2. CMake does not build this program. Replace `eth0` with your interface:
+
+```bash
+clang -O2 -g -target bpf -c ebpf/ebpf.c -o ebpf.o
+```
+
+```bash
+sudo ip link set dev eth0 xdpgeneric obj ebpf.o sec xdp
+```
+
+To detach it:
+
+```bash
+sudo ip link set dev eth0 xdpgeneric off
+```
+
+If clang cannot find `asm/types.h` on Debian or Ubuntu, add `-I/usr/include/$(uname -m)-linux-gnu`.
+
+## Current limitations
+
+- The user-space driver only records verdicts. Allowed packets are not forwarded or written back to the device.
+- Rules are hard-coded in the [driver](src/main.cpp); there is no configuration file or command-line interface.
+- Only IPv4 is supported. The user-space driver counts IPv6 packets as invalid, while the XDP filter passes them.
+- The ICMP drop in the [XDP filter](ebpf/ebpf.c) never runs, because non-TCP packets are passed earlier in the program.
+- There are no automated tests, benchmark tooling or benchmark results yet.
