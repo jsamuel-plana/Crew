@@ -1,0 +1,43 @@
+% Benchmark results used by crew.tex.
+% Replace \pending with a measured value and rebuild; the tables update themselves.
+% Example: \newcommand{\ThroughputXDP}{12.3 $\pm$ 0.2}
+% Only enter numbers you measured. Record the setup in the environment section below.
+
+% --- Test environment ---
+\newcommand{\EnvCPU}{\pending}
+\newcommand{\EnvMemory}{\pending}
+\newcommand{\EnvNIC}{\pending}
+\newcommand{\EnvKernel}{\pending}
+\newcommand{\EnvCompiler}{\pending}
+\newcommand{\EnvXDPMode}{\pending}     % generic or native
+\newcommand{\EnvGenerator}{\pending}   % traffic generator and version
+\newcommand{\EnvRuns}{\pending}        % repetitions per data point
+
+% --- Maximum throughput, 64-byte frames, one rule (Mpps) ---
+\newcommand{\ThroughputNetfilter}{\pending}
+\newcommand{\ThroughputXDP}{\pending}
+\newcommand{\ThroughputTUN}{\pending}
+
+% --- CPU utilisation at a fixed offered load (%) ---
+\newcommand{\CPUNetfilter}{\pending}
+\newcommand{\CPUXDP}{\pending}
+\newcommand{\CPUTUN}{\pending}
+
+% --- Added latency for allowed packets, median and 99th percentile (us) ---
+\newcommand{\LatMedNetfilter}{\pending}
+\newcommand{\LatMedXDP}{\pending}
+\newcommand{\LatMedTUN}{\pending}
+\newcommand{\LatTailNetfilter}{\pending}
+\newcommand{\LatTailXDP}{\pending}
+\newcommand{\LatTailTUN}{\pending}
+
+% --- Throughput against rule count (Mpps) ---
+\newcommand{\RulesTenNetfilter}{\pending}
+\newcommand{\RulesTenXDP}{\pending}
+\newcommand{\RulesTenTUN}{\pending}
+\newcommand{\RulesHundredNetfilter}{\pending}
+\newcommand{\RulesHundredXDP}{\pending}
+\newcommand{\RulesHundredTUN}{\pending}
+\newcommand{\RulesThousandNetfilter}{\pending}
+\newcommand{\RulesThousandXDP}{\pending}
+\newcommand{\RulesThousandTUN}{\pending}

@@ -55,7 +55,7 @@ typedef struct {
 static int parse_cidr_block_subnet(const char* cidr_block, ip_network_t* out){
 	if (!cidr_block || !out) return  -1;
 	char cidr[INET_ADDRSTRLEN + 5];
-	if (strlen(cidr_block) > sizeof(cidr))
+	if (strlen(cidr_block) >= sizeof(cidr))
 		return (-1);
 	strcpy(cidr, cidr_block);
 	const char *slash = strchr(cidr, '/');
@@ -96,7 +96,7 @@ static int parse_cidr_block_subnet(const char* cidr_block, ip_network_t* out){
 static int parse_cidr_lpm_trie_map(const char* cidr_blk, struct lpm_trie_key* key){
 	if (!cidr_blk || !key) return -1;
 	char cidr[INET_ADDRSTRLEN + 5];
-	if (strlen(cidr_blk) > sizeof(cidr)) return -1;
+	if (strlen(cidr_blk) >= sizeof(cidr)) return -1;
 	strcpy(cidr, cidr_blk);
 	const char* slash = strchr(cidr, '/');
 	if (!slash) return -1;
