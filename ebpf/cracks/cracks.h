@@ -20,7 +20,7 @@ struct lpm_trie_key {
  * operations on the blocklist of the XDP we do
  * a mapping of the ip address to the status attributed
  * to it. here the value of (1) means blocked
- * /
-typedef __u8 blocked_value
+ */
+typedef __u8 blocked_value;
 
 #endif

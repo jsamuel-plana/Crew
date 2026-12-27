@@ -1,10 +1,11 @@
 #include <cracks.h>
 #include <linux/if.h>
+#include <linux/ip.h>
 #include <linux/if_ether.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
 #include <linux/bpf.h>
-#include <bpfbpf_endian.h>
+#include <bpf/bpf_endian.h>
 #include <bpf/bpf_helpers.h>
 
 /* firstly we need a blocklist because the XDP
@@ -21,7 +22,7 @@
  * add and remove ip addresses from the blocklist
  */
 struct {
-	__uint(type, EBPF_MAP_TYPE_LPM_TRIE);
+	__uint(type, BPF_MAP_TYPE_LPM_TRIE);
 	__uint(max_entries, 2048);
 	__uint(map_flags, BPF_F_NO_PREALLOC);
 
@@ -41,7 +42,7 @@ struct {
  */
 
 SEC("xdp")
-int kernel_packet_filter(struct sdp_md *ctx) {
+int kernel_packet_filter(struct xdp_md *ctx) {
 
 	/* for bounds checking we need to specify the
 	 * data bounds explicitly for starting points
@@ -74,15 +75,15 @@ int kernel_packet_filter(struct sdp_md *ctx) {
 	 */
 
 	struct iphdr* ip = (void *)(eth + 1);
-	if ((void *)(ip + 1) > i_pkt_data)
+	if ((void *)(ip + 1) > i_pkt_data_end)
 		return XDP_PASS;
-	if (ip->version != 4 || ip->ihl > 5)
+	if (ip->version != 4 || ip->ihl < 5)
 		return XDP_DROP;
 	uint32_t ip_total_length = (ip->ihl * 4);
-	if (ip_total_length > i_pkt_data_end)
+	if ((void*) ip + ip_total_length > i_pkt_data_end)
 		return XDP_DROP;
 	
-	struct lpm_trie_key key {
+	struct lpm_trie_key key = {
 		.prefix_len = 32,
 		.addr = ip->saddr
 	};
@@ -94,3 +95,5 @@ int kernel_packet_filter(struct sdp_md *ctx) {
 	
 	return XDP_PASS;
 }
+
+char LICENSE[] SEC("license") = "GPL";

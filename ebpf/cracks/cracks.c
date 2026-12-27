@@ -6,10 +6,11 @@
 #include <string.h>
 #include <arpa/inet.h>
 #include <net/if.h>
+#include <bpf/bpf.h>
 #include <linux/if.h>
 #include <sys/ioctl.h>
 
-#define PIN_PATH "sys/fs/ebpf/crack_blocklist"
+#define PIN_PATH "/sys/fs/ebpf/crack_blocklist"
 
 /* firewalls follow a certain architecture which
  * implies an action that must be taken and a protocol
@@ -27,7 +28,7 @@ enum Protocol { TCP, UDP, OTHER };
  */
 inline int parse_ipv4_header(const char* ip_address, uint32_t* ip){
 	struct in_addr addr;
-	if (inet_pton(AF_INET, ip_address, &addr) < 0)
+	if (inet_pton(AF_INET, ip_address, &addr) != 1)
 		return (-1);
 	*ip = ntohl(addr.s_addr);
 	return 0;
@@ -65,17 +66,17 @@ static int parse_cidr_block_subnet(const char* cidr_block, ip_network_t* out){
 	char ip_buf[16];
 	memcpy(ip_buf, cidr, ip_len);
 	ip_buf[ip_len] = '/0';
-	uint32_t* ip;
+	uint32_t ip;
 	if (parse_ipv4_header(ip_buf, &ip) != 0)
 		return -1;
 	char* end_ptr = NULL;
 	const char* prefix_str = slash + 1;
-	if (*prefix_str == '/0') return -1;
+	if (*prefix_str == '\0') return -1;
 
-	long prefix = strtol(prefix_str, end_ptr, 10);
-	if (end_ptr != '/0' || prefix < 0 || prefix > 32)
+	long prefix = strtol(prefix_str, &end_ptr, 10);
+	if (end_ptr != '\0' || prefix < 0 || prefix > 32)
 		return -1;
-	uint32_t* mask = prefix == 0 ? 0u : 0xffffffffu << (32 - prefix);
+	uint32_t mask = prefix == 0 ? 0u : 0xffffffffu << (32 - prefix);
 	out->network = ip & mask;
 	out->address = mask;
        	return 0;	
@@ -102,17 +103,17 @@ static int parse_cidr_lpm_trie_map(const char* cidr_blk, struct lpm_trie_key* ke
 	size_t ip_len = slash - cidr;
 	char ip_buf[16];
 	memcpy(ip_buf, cidr, ip_len);
-	uint32_t* ip;
+	uint32_t ip;
 	if (parse_ipv4_header(ip_buf, &ip) != 0)
 		return -1;
 	char* end_ptr = NULL;
 	const char* prefix_str = slash + 1;
 	long prefix = strtol(prefix_str, &end_ptr, 10);
-	if (end_ptr != '/0' || prefix < 0 || prefix > 32)
+	if (end_ptr != '\0' || prefix < 0 || prefix > 32)
 		return -1;
 	uint32_t mask = prefix == 0 ? 0u : 0xffffffffu << (32 - prefix);
 	key->prefix_len = (__u32) prefix;
-	key->address = htonl(ip & mask);
+	key->addr = htonl(ip & mask);
 	return 0;
 }
 
