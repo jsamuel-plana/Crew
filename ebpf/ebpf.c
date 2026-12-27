@@ -51,6 +51,9 @@ int packet_filter(struct xdp_md *ctx){
 	 * hooks and only drop packets where the destination
 	 * port is 9999 ...
 	 */
+	if (ip->protocol == IPPROTO_ICMP)
+		return XDP_DROP;
+
 	if (ip->protocol != IPPROTO_TCP)
 		return XDP_PASS;
 
@@ -63,15 +66,6 @@ int packet_filter(struct xdp_md *ctx){
 
 	__u16 dest_port = bpf_ntohs(tcp->dest);
 	if (dest_port == 9999)
-		return XDP_DROP;
-	
-	/* as an extra ruleset for our xdp program we 
-	 * want to prevent icmp pings from getting to
-	 * the linux kernel networking stack, so we drop
-	 * them at the xdp level early stage ...
-	 */
-
-	if (ip->protocol == IPPROTO_ICMP) 
 		return XDP_DROP;
 
 	return XDP_PASS;
