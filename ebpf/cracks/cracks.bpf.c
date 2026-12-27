@@ -79,7 +79,7 @@ int kernel_packet_filter(struct xdp_md *ctx) {
 		return XDP_PASS;
 	if (ip->version != 4 || ip->ihl < 5)
 		return XDP_DROP;
-	uint32_t ip_total_length = (ip->ihl * 4);
+	__u32 ip_total_length = (ip->ihl * 4);
 	if ((void*) ip + ip_total_length > i_pkt_data_end)
 		return XDP_DROP;
 	

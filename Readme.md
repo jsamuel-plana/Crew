@@ -7,7 +7,7 @@ Crew is an experimental research project comparing the performance of kernel-lev
 - [ ] **A conventional kernel firewall baseline (Netfilter)**
 - [ ] **A high-performance eBPF/XDP filtering implementation**
   - [x] [XDP program](ebpf/ebpf.c) with a fixed TCP port rule
-  - [ ] ICMP drop at the XDP layer
+  - [x] ICMP drop at the XDP layer
   - [ ] [LPM trie source-address blocklist](ebpf/cracks/)
 - [ ] **A custom multithreaded C++ user-space DPI implementation**
   - [x] [TUN/TAP device wrapper](tuntap/)
@@ -45,7 +45,7 @@ The driver allows everything by default, with one hard-coded rule that drops TCP
 
 ## eBPF/XDP filters
 
-The [XDP filter](ebpf/ebpf.c) bounds-checks the Ethernet, IPv4 and TCP headers and returns `XDP_DROP` for TCP packets to destination port `9999`, the same rule the user-space driver uses. Everything else passes, including non-IPv4 traffic and non-first fragments.
+The [XDP filter](ebpf/ebpf.c) bounds-checks the Ethernet, IPv4 and TCP headers and returns `XDP_DROP` for two kinds of traffic: all IPv4 ICMP packets, including pings, and TCP packets to destination port `9999`. The user-space driver has the same TCP rule but does not drop ICMP. Everything else passes, including non-IPv4 traffic, other protocols such as UDP, and non-first TCP fragments.
 
 The [XDP blocklist](ebpf/cracks/) is a draft of a source-address blocklist:
 
@@ -115,5 +115,4 @@ If clang cannot find `asm/types.h` on Debian or Ubuntu, add `-I/usr/include/$(un
 - The user-space driver only records verdicts. Allowed packets are not forwarded or written back to the device.
 - Rules are hard-coded in the [driver](src/main.cpp); there is no configuration file or command-line interface.
 - Only IPv4 is supported. The user-space driver counts IPv6 packets as invalid, while the XDP filter passes them.
-- The ICMP drop in the [XDP filter](ebpf/ebpf.c) never runs, because non-TCP packets are passed earlier in the program.
 - There are no automated tests, benchmark tooling or benchmark results yet.
