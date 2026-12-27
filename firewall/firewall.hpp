@@ -10,6 +10,11 @@
 enum class Action { Allow, Drop };
 enum class Protocol { TCP, UDP, ICMP, Other };
 
+/* ip addresses are basically strings but the host OS
+ * needs the strings converted to bits for computation
+ * so we convert the ip addresses sent by the packets to
+ * 32 bits integers ..
+ */
 inline std::uint32_t ipaddr_to_32_bits(const std::string& address) {
 	in_addr addr;
 	if (inet_pton(AF_INET, address.c_str(), &addr) != 1)
@@ -17,6 +22,15 @@ inline std::uint32_t ipaddr_to_32_bits(const std::string& address) {
 	return ntohl(addr.s_addr);
 }
 
+
+/* each valid ip address comes with a cidr subnet mask
+ * and we need to convert that to a binary network address
+ * and a subnet mask so that a firewall can compare aganist
+ * incoming packet headers in nano seconds
+ *
+ * (i)  group thousands of ip in one rule
+ * (ii) fast bitwise matching (ip & mask == network ip)
+ */
 struct IPNetwork {
 	std::uint32_t network;
 	std::uint32_t mask;
@@ -30,6 +44,12 @@ struct IPNetwork {
 		if (prefix < 0 || prefix > 32)
 			throw std::invalid_argument("invalid cidr prefix");
 		const auto mask = prefix == 0 ? 0u : (0xffffffffu <<(32 - prefix));
+		
+		/* we run a specific check here which is a
+		 * fast bitwise matching that checks if a 
+		 * packet belongs to a network using hardware
+		 * bitwise operation ...
+		 */
 		return { ip & mask, mask };
 	}
 
@@ -63,6 +83,10 @@ struct FirewallRule {
 
 	bool enabled{true};
 
+	/* firewall rule evaluation logic that matches
+	 * and scans current packet meta data information
+	 * with an incoming packet meta data generally ...
+	 */
 	bool matches(const PacketMetadata& packet) {
 		if (!enabled) return false;
 		if (src_network && !src_network->contains(packet.src_ip))
