@@ -9,13 +9,29 @@
 
 SEC("xdp")
 int packet_filter(struct xdp_md *ctx){
+	/* we need to specify the bounds that the 
+	 * verifier would check to see if we handled
+	 * correctly, because we want to ensure that 
+	 * packet data is within bounds
+	 */
 	void *data = (void*)(long) ctx->data;
 	void *data_end = (void*)(long) ctx->data_end;
 
+	/* the ethernet header is about 14 bytes and
+	 * is the beginning of our packet data so we
+	 * check that eth + 1 which is the next data
+	 * packet referencing the IP header is within
+	 * the bounds as required by the verifier
+	 */
 	struct ethhdr* eth = data;
 	if ((void *)(eth + 1) > data_end)
 		return XDP_PASS;
-
+	
+	/* we perform some IP header verification here
+	 * where we check if the next incoming protocol
+	 * is ip and then we check the version and header
+	 * length and calculate the total ip header length
+	 */
 	if (eth->h_proto != bpf_htons(ETH_P_IP))
 		return XDP_PASS;
 
@@ -29,7 +45,12 @@ int packet_filter(struct xdp_md *ctx){
 	int ip_header_length = (ip->ihl * 4);
 	if ((void *) ip + ip_header_length > data_end)
 		return XDP_PASS;
-
+	
+	/* for this particular program we tend to allow
+	 * packets for all protocols to pass the xdp attach
+	 * hooks and only drop packets where the destination
+	 * port is 9999 ...
+	 */
 	if (ip->protocol != IPPROTO_TCP)
 		return XDP_PASS;
 
@@ -44,6 +65,15 @@ int packet_filter(struct xdp_md *ctx){
 	if (dest_port == 9999)
 		return XDP_DROP;
 	
+	/* as an extra ruleset for our xdp program we 
+	 * want to prevent icmp pings from getting to
+	 * the linux kernel networking stack, so we drop
+	 * them at the xdp level early stage ...
+	 */
+
+	if (ip->protocol == IPPROTO_ICMP) 
+		return XDP_DROP;
+
 	return XDP_PASS;
 }
 
