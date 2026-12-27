@@ -5,6 +5,8 @@ Crew is an experimental research project comparing the performance of kernel-lev
 
 ## Research contributions
 - [ ] **A conventional kernel firewall baseline (Netfilter)**
+  - [x] [Netfilter kernel module](netfilter/netfilter.c) that drops ICMP
+  - [ ] TCP port rule matching the other filters
 - [ ] **A high-performance eBPF/XDP filtering implementation**
   - [x] [XDP program](ebpf/ebpf.c) with a fixed TCP port rule
   - [x] ICMP drop at the XDP layer
@@ -29,6 +31,8 @@ Crew is an experimental research project comparing the performance of kernel-lev
 | [Firewall engine](firewall/firewall.hpp) | Header-only rule engine |
 | [XDP filter](ebpf/ebpf.c) | Standalone XDP filter |
 | [XDP blocklist](ebpf/cracks/) | Draft XDP blocklist using an LPM trie map |
+| [Netfilter module](netfilter/netfilter.c) | Kernel module that drops ICMP from a Netfilter hook |
+| [Preprint](paper/crew.pdf) | Working paper, built from the [LaTeX source](paper/crew.tex) |
 | [Build file](CMakeLists.txt) | Builds the user-space `research` executable only |
 
 ## User-space filter
@@ -53,7 +57,23 @@ The [XDP blocklist](ebpf/cracks/) is a draft of a source-address blocklist:
 - [Kernel program](ebpf/cracks/cracks.bpf.c): the `blocklist` map (up to 2048 entries) and an XDP program that looks up each packet's source address in it
 - [User-space helpers](ebpf/cracks/cracks.c) for parsing CIDR blocks into trie keys and opening the pinned map
 
-It does not compile yet. It also has no program loader, and no functions to add or remove blocklist entries yet.
+It cannot block traffic yet, because it has no program loader and no functions to add or remove blocklist entries.
+
+## Netfilter module
+
+The [Netfilter module](netfilter/netfilter.c) is the start of the conventional kernel firewall baseline. It registers an IPv4 hook at `NF_INET_PRE_ROUTING` with the highest standard priority (`NF_IP_PRI_FIRST`), so it sees incoming packets before the routing decision. It returns `NF_DROP` for every ICMP packet, including pings, and `NF_ACCEPT` for everything else.
+
+Unlike XDP, this hook runs after the kernel has allocated a socket buffer for the packet. Comparing the cost of dropping the same traffic at these two points is one of the goals of this project.
+
+The hook is registered in the initial network namespace only, so it does not filter traffic inside containers that have their own namespace. The module has no kernel build file yet, so there are no build steps for it below.
+
+## Rules in each filter
+
+| Traffic | User space | XDP filter | Netfilter module |
+| --- | --- | --- | --- |
+| ICMP | Allow | Drop | Drop |
+| TCP to destination port `9999` | Drop | Drop | Allow |
+| Other IPv4 | Allow | Allow | Allow |
 
 ## Building and running
 
@@ -114,5 +134,6 @@ If clang cannot find `asm/types.h` on Debian or Ubuntu, add `-I/usr/include/$(un
 
 - The user-space driver only records verdicts. Allowed packets are not forwarded or written back to the device.
 - Rules are hard-coded in the [driver](src/main.cpp); there is no configuration file or command-line interface.
-- Only IPv4 is supported. The user-space driver counts IPv6 packets as invalid, while the XDP filter passes them.
+- The three filters do not enforce the same rules yet, so their performance cannot be compared fairly.
+- Only IPv4 is supported. The user-space driver counts IPv6 packets as invalid, the XDP filter passes them, and the Netfilter module does not see them.
 - There are no automated tests, benchmark tooling or benchmark results yet.

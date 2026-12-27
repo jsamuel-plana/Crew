@@ -13,7 +13,7 @@ static unsigned int hook_func(void* priv,
 	iph = ip_hdr(skb);
 	if (!iph) return NF_ACCEPT;
 	if (iph->protocol == IPPROTO_ICMP){
-		pr_info("Netfilter: dropping packets from %p to %p\n,
+		pr_info_ratelimited("Netfilter: dropping packets from %pI4 to %pI4\n",
 				&iph->saddr, &iph->daddr);
 		return NF_DROP;
 	}
@@ -32,7 +32,7 @@ static int __init net_filter_start(void){
 	return res;
 }
 
-static int __exit net_filter_exit(void) {
+static void __exit net_filter_exit(void) {
 	nf_unregister_net_hook(&init_net, &net_filter_hook_ops);
 	pr_info("Netfilter: unregistered");
 }
