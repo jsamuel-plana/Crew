@@ -126,3 +126,38 @@ int open_blocklist(void){
 	if (blockfile < 0) return -1;
 	return blockfile;
 }
+
+static int add_ip_to_blocklist(const char* input){
+	
+	struct lpm_trie_key key = {};
+	block_value value = 1;
+	if (parse_cidr_lpm_trie_map(input, &key) != 0) return -1;
+	int result = bpf_map_update_elem(blocklist, &key, &value, BPF_ANY);
+	if (result != 0 ){
+		perror("failed to add ip to blocklist");
+		close(blocklist);
+		return -1;
+	}
+	printf("ip added to the blocklist");
+	close(blocklist);
+	return 0;
+}
+
+static int remove_ip_from_blocklist(const char* input) {
+	struct lpm_trie_key key = {};
+	if (parse_cidr_lpm_trie_map(input, &key) != 0){
+		perror("failed to parse cidr subnet");
+		return -1;
+	}
+
+	int result = bpf_map_delete_elem(blocklist, &key);
+	if (result != 0){
+		perror("failed to remove ip from blocklist");
+		close(blocklist);
+		return -1;
+	}
+
+	printf("ip successfully removed from the blocklist \n");
+	close(blocklist);
+	return 0;
+}
