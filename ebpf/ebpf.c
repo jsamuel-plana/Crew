@@ -57,6 +57,12 @@ int packet_filter(struct xdp_md *ctx){
 	if (ip->protocol != IPPROTO_TCP)
 		return XDP_PASS;
 
+	/* according to the IP header structure we 
+	 * have the flags and offset to be about 3 bits
+	 * and 13 bits each where flags(3 bits) fragment_offset(13 bits)
+	 * so (x[index] >> 13) & 0x07 would be for the flag and the 
+	 * fragment offset would be x->offset & 0x1fff
+	 */
 	if (bpf_ntohs(ip->frag_off) & 0x1FFF)
 		return XDP_PASS;
 
