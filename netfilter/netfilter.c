@@ -19,6 +19,9 @@ static unsigned int hook_func(void* priv,
 		return NF_DROP;
 	}
 	
+	if (ntohs(iph->frag_off) & 0x1FFF)
+		return NF_ACCEPT;
+
 	__u32 ip_length = iph->ihl * 4;
 	if (iph->protocol == IPPROTO_TCP){
 		struct tcphdr* tcp;
