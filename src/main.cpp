@@ -11,6 +11,7 @@
 #include <poll.h>
 #include <span>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace {
@@ -106,6 +107,7 @@ int main() {
 	std::uint64_t allowed = 0;
 	std::uint64_t dropped = 0;
 	std::uint64_t invalid = 0;
+	std::uint64_t write_failed = 0;
 
 	while (g_running) {
 		pollfd pfd{};
@@ -143,6 +145,9 @@ int main() {
 		const auto result = firewall.evaluate(to_metadata(*parsed));
 		if (result.action == Action::Allow) {
 			++allowed;
+			if (auto sent = device.write(frame) !sent)
+				++write_failed;
+
 			std::cout << "allow rule=" << result.matched_rule_id
 				<< " src=" << parsed->src_ip
 				<< " dst=" << parsed->dst_ip
@@ -160,6 +165,7 @@ int main() {
 
 	std::cout << "stopped allowed=" << allowed
 		<< " dropped=" << dropped
-		<< " invalid=" << invalid << '\n';
+		<< " invalid=" << invalid <<
+	        << " write failed= << write_failed << '\n';
 	return 0;
 }
