@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
 	int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (listen_fd == -1) exit(EXIT_SUCCESS);
 	int opt = 1;
-	setsockopt(listen_fd, SOL_SOCKET, SOL_REUSEADDR, &opt, sizeof(opt));
+	setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
 	struct sockaddr_in addr;
 	addr.sin_family = AF_INET;
