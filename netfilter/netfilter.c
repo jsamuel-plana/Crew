@@ -3,6 +3,7 @@
 #include <linux/netfilter.h>
 #include <linux/netfilter_ipv4.h>
 #include <linux/ip.h>
+#include <linux/tcp.h>
 #include <linux/icmp.h>
 
 static struct nf_hook_ops net_filter_hook_ops;
@@ -16,6 +17,18 @@ static unsigned int hook_func(void* priv,
 		pr_info_ratelimited("Netfilter: dropping packets from %pI4 to %pI4\n",
 				&iph->saddr, &iph->daddr);
 		return NF_DROP;
+	}
+	
+	__u32 ip_length = iph->ihl * 4;
+	if (iph->protocol == IPPROTO_TCP){
+		struct tcphdr* tcp;
+
+		/* ensure that the tcp + ip are safe in linear skb memory */
+		if (!pskb_may_pull(skb, ip_length + sizeof(struct tcphdr)))
+			return NF_ACCEPT;
+		tcp = (struct tcphdr*)((__u8*) ip_length + iph);
+		if (ntohs(tcp->dest) == 9999)
+			return NF_DROP;
 	}
 	return NF_ACCEPT;
 }
