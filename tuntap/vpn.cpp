@@ -1,4 +1,5 @@
 #include "vpn.hpp"
+#include <cstring>
 
 std::error_code last_errno() noexcept {
 	return std::error_code(errno,std::system_category());
