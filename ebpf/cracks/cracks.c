@@ -12,6 +12,16 @@
 
 #define PIN_PATH "/sys/fs/bpf/crack_blocklist"
 
+typedef struct {
+	
+	__uint(type, BPF_MAPT_TYPE_LPM_TRIE_KEY);
+	__uint(max_entries, 2048);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	
+	__type(key, lpm_trie_key);
+	__type(value, blocked_value);
+} blocklist SEC(".maps");
+
 /* firewalls follow a certain architecture which
  * implies an action that must be taken and a protocol
  * whose data can be permitted through the network generally
@@ -130,7 +140,7 @@ int open_blocklist(void){
 static int add_ip_to_blocklist(const char* input){
 	
 	struct lpm_trie_key key = {};
-	block_value value = 1;
+	blocked_value value = 1;
 	if (parse_cidr_lpm_trie_map(input, &key) != 0) return -1;
 	int result = bpf_map_update_elem(blocklist, &key, &value, BPF_ANY);
 	if (result != 0 ){
