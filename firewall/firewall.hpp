@@ -116,11 +116,22 @@ class FirewallEngine {
 		explicit FirewallEngine(Action action = Action::Drop) {
 			default_action =  action;
 		}
-
+		
+		/* the firewall rules use a vector because
+		 * our firewall engine could apparently have 
+		 * multiple rules guarding our system or our
+		 * kernel systems to mitigate threats
+		 */
 		void add_rule(FirewallRule rule){
 			rules.push_back(rule);
 		}
-			
+
+
+		/* evaluate the firewall rules to see if the current
+		 * packet metadata incoming to the kernel match our
+		 * rules then we either match or use the default action
+		 * and then match the rules for the firewall rule evaluation
+		 */	
 		FirewallResult evaluate(const PacketMetadata& packet) {
 			for (auto& rule: rules){
 				if (rule.matches(packet))
