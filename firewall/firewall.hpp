@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <optional>
 #include <vector>
 #include <arpa/inet.h>
@@ -107,7 +108,7 @@ struct FirewallRule {
 struct FirewallResult {
 	Action action;
 	int matched_rule_id;
-	std::string reason;
+	std::string_view reason;
 };
 
 
