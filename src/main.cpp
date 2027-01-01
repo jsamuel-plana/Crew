@@ -145,7 +145,7 @@ int main() {
 		const auto result = firewall.evaluate(to_metadata(*parsed));
 		if (result.action == Action::Allow) {
 			++allowed;
-			if (auto sent = device.write(frame) !sent)
+			if (auto sent = device.write(frame); !sent)
 				++write_failed;
 
 			std::cout << "allow rule=" << result.matched_rule_id
@@ -165,7 +165,7 @@ int main() {
 
 	std::cout << "stopped allowed=" << allowed
 		<< " dropped=" << dropped
-		<< " invalid=" << invalid <<
+		<< " invalid=" << invalid
 	        << " write failed= << write_failed << '\n';
 	return 0;
 }
