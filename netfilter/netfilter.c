@@ -26,7 +26,7 @@ static unsigned int hook_func(void* priv,
 		/* ensure that the tcp + ip are safe in linear skb memory */
 		if (!pskb_may_pull(skb, ip_length + sizeof(struct tcphdr)))
 			return NF_ACCEPT;
-		tcp = (struct tcphdr*)((__u8*) ip_length + iph);
+		tcp = (struct tcphdr*)((__u8*) iph + ip_length);
 		if (ntohs(tcp->dest) == 9999)
 			return NF_DROP;
 	}

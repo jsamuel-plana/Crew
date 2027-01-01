@@ -93,8 +93,14 @@ int main() {
 		.dst_port = 9999,
 	});
 
+	firewall.add_rule(FirewallRule{
+                .id = 2,
+                .action = Action::Drop,
+                .protocol = Protocol::ICMP,
+        });
+
 	std::cout << "filtering on " << device.device_name()
-		<< " (drop TCP dst port 9999)\n";
+		<< " (drop TCP dst port 9999 and ICMP)\n";
 
 	std::array<std::uint8_t, kMaxPacket> buffer{};
 	std::uint64_t allowed = 0;
